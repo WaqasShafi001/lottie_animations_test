@@ -1,9 +1,8 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
 }
 
@@ -13,7 +12,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Lottie Preload Demo',
+      title: 'Lottie Animation Preload Demo',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primarySwatch: Colors.indigo,
@@ -24,7 +23,17 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Preloads all Lottie animations before entering HomePage
+/// Singleton cache for Lottie compositions (fully parsed & ready)
+class LottieCompositionCache {
+  LottieCompositionCache._();
+  static final LottieCompositionCache instance = LottieCompositionCache._();
+
+  final Map<String, LottieComposition> _cache = {};
+
+  void add(String path, LottieComposition comp) => _cache[path] = comp;
+  LottieComposition? get(String path) => _cache[path];
+}
+
 class PreloadScreen extends StatefulWidget {
   const PreloadScreen({super.key});
 
@@ -34,7 +43,7 @@ class PreloadScreen extends StatefulWidget {
 
 class _PreloadScreenState extends State<PreloadScreen> {
   double progress = 0.0;
-  String status = "Preparing...";
+  String status = "Starting...";
   final List<Map<String, String>> animations = const [
     {"title": "Animation 1", "path": "assets/blood_pressure_body.json"},
     {"title": "Animation 2", "path": "assets/body_composition_body.json"},
@@ -48,32 +57,27 @@ class _PreloadScreenState extends State<PreloadScreen> {
   @override
   void initState() {
     super.initState();
-    _preloadAnimations();
+    _preloadCompositions();
   }
 
-  Future<void> _preloadAnimations() async {
+  Future<void> _preloadCompositions() async {
     for (int i = 0; i < animations.length; i++) {
       final anim = animations[i];
-      setState(() {
-        status = "Loading ${anim['title']}...";
-      });
+      setState(() => status = "Loading ${anim['title']}...");
 
-      // 1️⃣ Load JSON asset into memory
-      final jsonString = await rootBundle.loadString(anim['path']!);
+      // Parse JSON → Composition (this takes the heavy work)
+      final composition = await AssetLottie(
+        anim['path']!,
+        package: null,
+      ).load();
 
-      // 2️⃣ Optionally parse JSON to warm up Lottie decoding
-      await LottieComposition.fromBytes(utf8.encode(jsonString));
+      if (composition != null) {
+        LottieCompositionCache.instance.add(anim['path']!, composition);
+      }
 
-      // 3️⃣ Cache JSON string globally for instant reuse
-      LottieCache.instance.add(anim['path']!, jsonString);
-
-      // Update progress
-      setState(() {
-        progress = (i + 1) / animations.length;
-      });
+      setState(() => progress = (i + 1) / animations.length);
     }
 
-    // When done, go to HomePage
     if (mounted) {
       Navigator.pushReplacement(
         context,
@@ -90,7 +94,7 @@ class _PreloadScreenState extends State<PreloadScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text(
-              "Preloading Animations...",
+              "Preparing animations...",
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 20),
@@ -98,26 +102,15 @@ class _PreloadScreenState extends State<PreloadScreen> {
               width: 250,
               child: LinearProgressIndicator(value: progress),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             Text(status),
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
             Text("${(progress * 100).toStringAsFixed(0)}%"),
           ],
         ),
       ),
     );
   }
-}
-
-/// Simple in-memory cache for preloaded JSON
-class LottieCache {
-  LottieCache._();
-  static final LottieCache instance = LottieCache._();
-
-  final Map<String, String> _cache = {};
-
-  void add(String path, String json) => _cache[path] = json;
-  String? get(String path) => _cache[path];
 }
 
 class HomePage extends StatelessWidget {
@@ -181,24 +174,14 @@ class AnimationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cachedJson = LottieCache.instance.get(animationPath);
+    final comp = LottieCompositionCache.instance.get(animationPath);
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: Center(
-        child: cachedJson != null
-            ? Lottie.memory(
-                utf8.encode(cachedJson),
-                fit: BoxFit.contain,
-                repeat: true,
-                animate: true,
-              )
-            : Lottie.asset(
-                animationPath,
-                fit: BoxFit.contain,
-                repeat: true,
-                animate: true,
-              ),
+        child: comp != null
+            ? Lottie(composition: comp, fit: BoxFit.contain)
+            : Lottie.asset(animationPath, fit: BoxFit.contain),
       ),
     );
   }
