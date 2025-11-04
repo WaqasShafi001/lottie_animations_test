@@ -23,7 +23,6 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Singleton cache for Lottie compositions (fully parsed & ready)
 class LottieCompositionCache {
   LottieCompositionCache._();
   static final LottieCompositionCache instance = LottieCompositionCache._();
@@ -71,10 +70,8 @@ class _PreloadScreenState extends State<PreloadScreen> {
         package: null,
       ).load();
 
-      if (composition != null) {
-        LottieCompositionCache.instance.add(anim['path']!, composition);
-      }
-
+      LottieCompositionCache.instance.add(anim['path']!, composition);
+    
       setState(() => progress = (i + 1) / animations.length);
     }
 
