@@ -7,9 +7,11 @@ environment:
   sdk: ^3.9.2
 
 dependencies:
+  crypto: ^3.0.7
   flutter:
     sdk: flutter
   lottie: ^3.3.2
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_lints: ^5.0.0
@@ -20,7 +22,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
-
 
 #  final List<Map<String, String>> animations = const [
 #     {"title": "Animation 1", "path": "assets/blood_pressure_body.json"},
