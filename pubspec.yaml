@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   lottie: ^3.3.2
   path_provider: ^2.1.5
+  shared_preferences: ^2.5.4
+  wakelock_plus: ^1.4.0
 
 dev_dependencies:
   flutter_lints: ^5.0.0
