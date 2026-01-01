@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
+import 'package:lottie_animations_test/password_dialog.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,7 +72,7 @@ class _PreloadScreenState extends State<PreloadScreen> {
       ).load();
 
       LottieCompositionCache.instance.add(anim['path']!, composition);
-    
+
       setState(() => progress = (i + 1) / animations.length);
     }
 
@@ -110,9 +111,14 @@ class _PreloadScreenState extends State<PreloadScreen> {
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
   final List<Map<String, String>> animations = const [
     {"title": "Animation 1", "path": "assets/blood_pressure_body.json"},
     {"title": "Animation 2", "path": "assets/body_composition_body.json"},
@@ -122,38 +128,67 @@ class HomePage extends StatelessWidget {
     {"title": "Animation 6", "path": "assets/temperature_body.json"},
     {"title": "Animation 7", "path": "assets/welcoming_video.json"},
   ];
+  int _tapCount = 0;
+
+  AppBar _buildAppBar(BuildContext context) {
+    return AppBar(
+      title: const Text("Kiosk App"),
+      actions: [
+        GestureDetector(
+          onTap: () {
+            _tapCount++;
+            if (_tapCount == 3) {
+              _tapCount = 0;
+              showPasswordDialog(context);
+            }
+          },
+          child: const SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(Icons.circle, color: Colors.transparent),
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Lottie Animations'), centerTitle: true),
-      body: ListView.builder(
-        itemCount: animations.length,
-        padding: const EdgeInsets.all(16),
-        itemBuilder: (context, index) {
-          final anim = animations[index];
-          return Card(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            margin: const EdgeInsets.symmetric(vertical: 8),
-            child: ListTile(
-              title: Text(anim["title"]!, style: const TextStyle(fontSize: 18)),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 18),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AnimationPage(
-                      title: anim["title"]!,
-                      animationPath: anim["path"]!,
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        appBar: _buildAppBar(context),
+        body: ListView.builder(
+          itemCount: animations.length,
+          padding: const EdgeInsets.all(16),
+          itemBuilder: (context, index) {
+            final anim = animations[index];
+            return Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              child: ListTile(
+                title: Text(
+                  anim["title"]!,
+                  style: const TextStyle(fontSize: 18),
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 18),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AnimationPage(
+                        title: anim["title"]!,
+                        animationPath: anim["path"]!,
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
-          );
-        },
+                  );
+                },
+              ),
+            );
+          },
+        ),
       ),
     );
   }

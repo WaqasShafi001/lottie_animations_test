@@ -1,0 +1,17 @@
+package com.example.lottie_animations_test
+
+import android.app.admin.DeviceAdminReceiver
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+
+class MyDeviceAdminReceiver : DeviceAdminReceiver() {
+
+    override fun onEnabled(context: Context, intent: Intent) {
+        Toast.makeText(context, "Kiosk Device Owner Enabled", Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onDisabled(context: Context, intent: Intent) {
+        Toast.makeText(context, "Kiosk Disabled", Toast.LENGTH_SHORT).show()
+    }
+}
